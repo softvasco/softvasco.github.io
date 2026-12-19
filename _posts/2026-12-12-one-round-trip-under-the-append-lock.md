@@ -105,6 +105,8 @@ where (select coalesce(max(version), 0) from events
        where stream_category = @category and stream_id = @id) = @version - 1
 ```
 
+*Update, 19 December: this is wrong for appends of more than one event. A stale append of two events could still write the second one. [The follow-up](https://softvasco.github.io/2026/12/a-conflict-that-still-wrote-an-event/) has the bug and the fix.*
+
 If the stream has moved on, every insert writes nothing, the client reads the version from the second result, sees it doesn't match and throws the same conflict exception. If the stream was where the caller expected, each insert finds the one before it and writes.
 
 The client reads every result set to the end. Otherwise an error in the third insert surfaces when the reader is disposed, not inside the `try` that turns it into a domain exception.
